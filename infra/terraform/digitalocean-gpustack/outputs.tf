@@ -50,25 +50,21 @@ output "ssh_worker_command" {
   value       = try("ssh root@${digitalocean_droplet.worker[0].ipv4_address}", null)
 }
 
-output "runpod_worker_command" {
-  description = "Command to run inside a RunPod GPU Pod to register it as a GPUStack worker using tunnel mode."
+output "runpod_worker_image" {
+  description = "Container image to use for a RunPod custom GPU worker Pod."
+  value       = var.gpustack_image
+}
+
+output "runpod_worker_start_args" {
+  description = "Container start arguments for a RunPod custom GPU worker Pod. Paste these into the RunPod container command/arguments field for the custom image."
   value       = <<-EOT
-    docker run -d \
-      --name gpustack-worker \
-      --restart unless-stopped \
-      --privileged \
-      --network host \
-      --volume /var/run/docker.sock:/var/run/docker.sock \
-      --volume gpustack-worker-data:/var/lib/gpustack \
-      --volume /workspace/.cache/gpustack:/var/cache/gpustack \
-      --gpus all \
-      ${var.gpustack_image} \
-      --server-url ${local.public_server_url} \
-      --token ${local.worker_token} \
-      --worker-name ${local.external_worker_name} \
-      --proxy-mode tunnel \
-      --cache-dir /var/cache/gpustack \
-      --system-reserved '{"ram": 2, "vram": 1}'
+    --server-url ${local.public_server_url} \
+    --token ${local.worker_token} \
+    --worker-name ${local.external_worker_name} \
+    --proxy-mode tunnel \
+    --cache-dir /workspace/.cache/gpustack \
+    --data-dir /workspace/gpustack \
+    --system-reserved '{"ram": 2, "vram": 1}'
   EOT
   sensitive   = true
 }
