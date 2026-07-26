@@ -90,6 +90,18 @@ variable "gpustack_image" {
   default     = "gpustack/gpustack:latest"
 }
 
+variable "runpod_worker_image" {
+  description = "RunPod-compatible base image for an external worker. Do not use gpustack/gpustack here because its s6 init expects to run as PID 1."
+  type        = string
+  default     = "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"
+}
+
+variable "runpod_gpustack_package_spec" {
+  description = "Python package spec installed at RunPod worker startup."
+  type        = string
+  default     = "gpustack[all]"
+}
+
 variable "enable_backups" {
   description = "Enable DigitalOcean backups for both droplets."
   type        = bool

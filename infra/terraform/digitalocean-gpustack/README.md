@@ -70,11 +70,13 @@ terraform output -raw runpod_worker_image
 terraform output -raw runpod_worker_start_cmd
 ```
 
-Use `runpod_worker_image` as the RunPod container image and paste `runpod_worker_start_cmd` into RunPod's start command field. The command uses `--proxy-mode tunnel`, so the RunPod worker only needs outbound access to the GPUStack server.
+Use `runpod_worker_image` as the RunPod container image and paste `runpod_worker_start_cmd` into RunPod's start command field. The command installs GPUStack into the RunPod base image and starts the worker in the foreground. It intentionally does not use the `gpustack/gpustack` image because that image's s6 init expects to run as PID 1 and can fail in RunPod Pods. The command uses `--proxy-mode tunnel`, so the RunPod worker only needs outbound access to the GPUStack server.
 
 The server firewall must still allow the worker to reach port 80 or 443 through `external_worker_cidrs`. After creating the RunPod Pod, run `curl -fsS https://icanhazip.com` inside it, add that IP as `x.x.x.x/32` to `external_worker_cidrs`, and apply the Terraform firewall update. If the RunPod egress IP is not stable, use `external_worker_cidrs = ["0.0.0.0/0"]` only for a short lab and rely on the generated worker token.
 
-The worker should appear on GPUStack's Workers page after the container starts. To inspect startup logs:
+The worker should appear on GPUStack's Workers page after the container starts. This RunPod path is still a lab workaround: GPUStack model deployment may require host-level Docker/NVIDIA Container Toolkit features that RunPod Pods do not expose like a full VM. If registration works but model instances fail to start, use a true GPU VM provider or wait for the DigitalOcean GPU quota.
+
+To inspect server startup logs:
 
 ```bash
 ssh root@$(terraform output -raw server_public_ip) docker logs gpustack-server

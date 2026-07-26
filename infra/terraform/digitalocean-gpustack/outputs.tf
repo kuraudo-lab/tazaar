@@ -52,20 +52,11 @@ output "ssh_worker_command" {
 
 output "runpod_worker_image" {
   description = "Container image to use for a RunPod custom GPU worker Pod."
-  value       = var.gpustack_image
+  value       = var.runpod_worker_image
 }
 
 output "runpod_worker_start_cmd" {
   description = "Full start command for a RunPod custom GPU worker Pod."
-  value       = <<-EOT
-    gpustack start \
-    --server-url ${local.public_server_url} \
-    --token ${local.worker_token} \
-    --worker-name ${local.external_worker_name} \
-    --proxy-mode tunnel \
-    --cache-dir /workspace/.cache/gpustack \
-    --data-dir /workspace/gpustack \
-    --system-reserved '{"ram": 2, "vram": 1}'
-  EOT
+  value       = "bash -lc \"set -euo pipefail; mkdir -p /workspace/.cache/gpustack /workspace/gpustack; python -m pip install --upgrade pip; python -m pip install --upgrade '${var.runpod_gpustack_package_spec}'; exec gpustack start --server-url ${local.public_server_url} --token ${local.worker_token} --worker-name ${local.external_worker_name} --proxy-mode tunnel --cache-dir /workspace/.cache/gpustack --data-dir /workspace/gpustack --system-reserved '{\\\"ram\\\": 2, \\\"vram\\\": 1}'\""
   sensitive   = true
 }

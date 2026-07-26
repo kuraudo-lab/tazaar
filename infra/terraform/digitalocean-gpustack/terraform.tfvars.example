@@ -25,3 +25,9 @@ external_worker_cidrs = [
 region                     = "tor1"
 enable_digitalocean_worker = false
 gpu_worker_size            = "gpu-4000adax1-20gb"
+
+# RunPod Pods should use a RunPod/CUDA/PyTorch base image plus start command.
+# The official gpustack/gpustack image uses s6 and can fail on RunPod because
+# it expects its init process to run as PID 1.
+runpod_worker_image          = "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"
+runpod_gpustack_package_spec = "gpustack[all]"
