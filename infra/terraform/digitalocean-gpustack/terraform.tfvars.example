@@ -1,0 +1,20 @@
+# Copy to terraform.tfvars and fill in account-specific values.
+
+# Prefer using TF_VAR_digitalocean_token instead of committing a token here.
+# digitalocean_token = "dop_v1_..."
+
+ssh_keys = [
+  "REPLACE_WITH_DO_SSH_KEY_ID_OR_FINGERPRINT",
+]
+
+# Replace with your current public IP, for example "203.0.113.10/32".
+admin_cidrs = [
+  "REPLACE_WITH_YOUR_PUBLIC_IP/32",
+]
+
+# GPU Droplet availability changes by account and region.
+# Defaults use a documented single-H100 slug in tor1. For lower cost, check
+# current RTX 4000 Ada / L40S slugs from:
+#   doctl compute size list --format Slug,Description,PriceHourly,Regions
+region          = "tor1"
+gpu_worker_size = "gpu-h100x1-80gb"

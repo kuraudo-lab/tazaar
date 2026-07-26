@@ -1,0 +1,40 @@
+#cloud-config
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - docker.io
+
+write_files:
+  - path: /opt/gpustack/run-server.sh
+    owner: root:root
+    permissions: "0750"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      export DEBIAN_FRONTEND=noninteractive
+      mkdir -p "${gpustack_data_dir}" "${gpustack_cache_dir}"
+      systemctl enable --now docker
+
+      server_private_ip="$(curl -fsS http://169.254.169.254/metadata/v1/interfaces/private/0/ipv4/address)"
+
+      docker pull "${gpustack_image}"
+      docker rm -f gpustack-server >/dev/null 2>&1 || true
+      docker volume create gpustack-data >/dev/null
+
+      docker run -d \
+        --name gpustack-server \
+        --restart unless-stopped \
+        --network host \
+        --volume gpustack-data:${gpustack_data_dir} \
+        --volume "${gpustack_cache_dir}:${gpustack_cache_dir}" \
+        "${gpustack_image}" \
+        --token "${worker_token}" \
+        --bootstrap-password "${admin_password}" \
+        --server-external-url "http://$${server_private_ip}" \
+        --cache-dir "${gpustack_cache_dir}" \
+        --disable-update-check
+
+runcmd:
+  - [bash, /opt/gpustack/run-server.sh]

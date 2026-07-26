@@ -45,6 +45,8 @@ examples/
   usage-events.csv            Sample usage export for cost reporting.
 infra/
   k8s/minikube/               Local Kubernetes deployment for Minikube.
+  terraform/digitalocean-gpustack/
+                                DigitalOcean GPUStack server + one GPU worker.
 scripts/
   cost_report.py              Token revenue and margin report from usage events.
 ```
@@ -155,3 +157,17 @@ make port-forward
 ```
 
 See [docs/minikube.md](/Users/akimotoakira/workspace/tazaar/docs/minikube.md) for rollout and access commands.
+
+## DigitalOcean GPUStack Lab
+
+Deploy GPUStack on DigitalOcean with one CPU server Droplet and one GPU worker Droplet:
+
+```bash
+cd infra/terraform/digitalocean-gpustack
+cp terraform.tfvars.example terraform.tfvars
+terraform init
+terraform plan
+terraform apply
+```
+
+See [infra/terraform/digitalocean-gpustack/README.md](/Users/akimotoakira/workspace/tazaar/infra/terraform/digitalocean-gpustack/README.md) for required variables, GPU size selection, and teardown notes.

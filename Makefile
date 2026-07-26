@@ -7,8 +7,9 @@ MINIKUBE_MEMORY ?= 6144
 NEW_API_LOCAL_PORT ?= 13000
 PROMETHEUS_LOCAL_PORT ?= 19090
 RUN_DIR := .run
+TF_GPUSTACK_DIR ?= infra/terraform/digitalocean-gpustack
 
-.PHONY: help start stop deploy wait up dev status port-forward port-forward-bg stop-port-forward restart-port-forward logs logs-new-api logs-prometheus probe down delete
+.PHONY: help start stop deploy wait up dev status port-forward port-forward-bg stop-port-forward restart-port-forward logs logs-new-api logs-prometheus probe down delete tf-gpustack-init tf-gpustack-plan tf-gpustack-apply tf-gpustack-destroy
 
 help:
 	@echo "Targets:"
@@ -28,6 +29,10 @@ help:
 	@echo "  make probe               Query Prometheus probe_success for New API"
 	@echo "  make down                Delete tazaar namespace resources"
 	@echo "  make delete              Delete tazaar resources and stop minikube"
+	@echo "  make tf-gpustack-init    Initialize the DigitalOcean GPUStack Terraform stack"
+	@echo "  make tf-gpustack-plan    Plan the DigitalOcean GPUStack Terraform stack"
+	@echo "  make tf-gpustack-apply   Apply the DigitalOcean GPUStack Terraform stack"
+	@echo "  make tf-gpustack-destroy Destroy the DigitalOcean GPUStack Terraform stack"
 
 start:
 	minikube start --cpus=$(MINIKUBE_CPUS) --memory=$(MINIKUBE_MEMORY)
@@ -95,3 +100,15 @@ down: stop-port-forward
 
 delete: down
 	minikube stop
+
+tf-gpustack-init:
+	terraform -chdir=$(TF_GPUSTACK_DIR) init
+
+tf-gpustack-plan:
+	terraform -chdir=$(TF_GPUSTACK_DIR) plan
+
+tf-gpustack-apply:
+	terraform -chdir=$(TF_GPUSTACK_DIR) apply
+
+tf-gpustack-destroy:
+	terraform -chdir=$(TF_GPUSTACK_DIR) destroy
