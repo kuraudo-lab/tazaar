@@ -108,16 +108,24 @@ resource "digitalocean_firewall" "server" {
     source_addresses = local.server_access_cidrs
   }
 
-  inbound_rule {
-    protocol    = "tcp"
-    port_range  = "1-65535"
-    source_tags = [local.worker_role_tag]
+  dynamic "inbound_rule" {
+    for_each = var.enable_digitalocean_worker ? [1] : []
+
+    content {
+      protocol    = "tcp"
+      port_range  = "1-65535"
+      source_tags = [local.worker_role_tag]
+    }
   }
 
-  inbound_rule {
-    protocol    = "udp"
-    port_range  = "1-65535"
-    source_tags = [local.worker_role_tag]
+  dynamic "inbound_rule" {
+    for_each = var.enable_digitalocean_worker ? [1] : []
+
+    content {
+      protocol    = "udp"
+      port_range  = "1-65535"
+      source_tags = [local.worker_role_tag]
+    }
   }
 
   inbound_rule {
@@ -125,9 +133,13 @@ resource "digitalocean_firewall" "server" {
     source_addresses = var.admin_cidrs
   }
 
-  inbound_rule {
-    protocol    = "icmp"
-    source_tags = [local.worker_role_tag]
+  dynamic "inbound_rule" {
+    for_each = var.enable_digitalocean_worker ? [1] : []
+
+    content {
+      protocol    = "icmp"
+      source_tags = [local.worker_role_tag]
+    }
   }
 
   outbound_rule {
