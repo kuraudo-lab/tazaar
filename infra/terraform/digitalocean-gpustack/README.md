@@ -67,10 +67,10 @@ When using RunPod instead of a DigitalOcean GPU worker, create a GPU Pod from a 
 
 ```bash
 terraform output -raw runpod_worker_image
-terraform output -raw runpod_worker_start_args
+terraform output -raw runpod_worker_start_cmd
 ```
 
-Use `runpod_worker_image` as the RunPod container image and paste `runpod_worker_start_args` into the container command or arguments field for that image. The arguments use `--proxy-mode tunnel`, so the RunPod worker only needs outbound access to the GPUStack server.
+Use `runpod_worker_image` as the RunPod container image and paste `runpod_worker_start_cmd` into RunPod's start command field. The command uses `--proxy-mode tunnel`, so the RunPod worker only needs outbound access to the GPUStack server.
 
 The server firewall must still allow the worker to reach port 80 or 443 through `external_worker_cidrs`. After creating the RunPod Pod, run `curl -fsS https://icanhazip.com` inside it, add that IP as `x.x.x.x/32` to `external_worker_cidrs`, and apply the Terraform firewall update. If the RunPod egress IP is not stable, use `external_worker_cidrs = ["0.0.0.0/0"]` only for a short lab and rely on the generated worker token.
 

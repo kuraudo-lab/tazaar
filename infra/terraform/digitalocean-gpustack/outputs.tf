@@ -55,9 +55,10 @@ output "runpod_worker_image" {
   value       = var.gpustack_image
 }
 
-output "runpod_worker_start_args" {
-  description = "Container start arguments for a RunPod custom GPU worker Pod. Paste these into the RunPod container command/arguments field for the custom image."
+output "runpod_worker_start_cmd" {
+  description = "Full start command for a RunPod custom GPU worker Pod."
   value       = <<-EOT
+    gpustack start \
     --server-url ${local.public_server_url} \
     --token ${local.worker_token} \
     --worker-name ${local.external_worker_name} \
