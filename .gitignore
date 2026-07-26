@@ -1,0 +1,5 @@
+.venv/
+.uv-cache/
+.run/
+__pycache__/
+*.pyc

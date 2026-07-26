@@ -1,0 +1,4 @@
+timestamp,request_id,customer_id,api_key_id,model,backend_model,stream,prompt_tokens,completion_tokens,total_tokens,status_code,error_code,ttft_ms,latency_ms,gpu_cluster,channel
+2026-07-26T10:00:00Z,req_001,cus_alpha,key_001,tazaar-qwen-32b,qwen2.5-32b-instruct,false,1200,800,2000,200,,420,2600,gpu-a,newapi-gpustack
+2026-07-26T10:02:00Z,req_002,cus_alpha,key_001,tazaar-qwen-32b,qwen2.5-32b-instruct,true,32000,1200,33200,200,,650,8200,gpu-a,newapi-gpustack
+2026-07-26T10:04:00Z,req_003,cus_beta,key_014,tazaar-qwen-72b,qwen2.5-72b-instruct,false,8500,2400,10900,200,,980,11200,gpu-b,newapi-gpustack

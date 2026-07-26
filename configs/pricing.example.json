@@ -1,0 +1,17 @@
+{
+  "currency": "CNY",
+  "models": {
+    "tazaar-qwen-32b": {
+      "input_price_per_1m": 2.0,
+      "output_price_per_1m": 8.0,
+      "gpu_hourly_cost": 18.0,
+      "measured_tokens_per_gpu_hour": 12000000
+    },
+    "tazaar-qwen-72b": {
+      "input_price_per_1m": 6.0,
+      "output_price_per_1m": 20.0,
+      "gpu_hourly_cost": 42.0,
+      "measured_tokens_per_gpu_hour": 9000000
+    }
+  }
+}
