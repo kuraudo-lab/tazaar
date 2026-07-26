@@ -23,7 +23,7 @@ variable "region" {
 }
 
 variable "vpc_ip_range" {
-  description = "CIDR block for the private VPC that connects GPUStack server and worker."
+  description = "CIDR block for the private VPC. Used by the server and optional DigitalOcean worker."
   type        = string
   default     = "10.24.0.0/20"
 }
@@ -48,6 +48,12 @@ variable "admin_cidrs" {
   }
 }
 
+variable "external_worker_cidrs" {
+  description = "CIDR ranges allowed to reach the GPUStack server UI/API for externally hosted workers such as RunPod. Use a specific worker egress IP when possible."
+  type        = list(string)
+  default     = []
+}
+
 variable "server_size" {
   description = "CPU Droplet size for the GPUStack server."
   type        = string
@@ -64,6 +70,12 @@ variable "gpu_worker_size" {
   description = "GPU Droplet size slug for the worker. Confirm current availability with `doctl compute size list` before apply."
   type        = string
   default     = "gpu-4000adax1-20gb"
+}
+
+variable "enable_digitalocean_worker" {
+  description = "Create the DigitalOcean GPU worker Droplet. Disable this when using an external worker such as RunPod."
+  type        = bool
+  default     = false
 }
 
 variable "gpu_worker_image" {

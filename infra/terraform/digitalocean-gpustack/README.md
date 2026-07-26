@@ -3,18 +3,18 @@
 This Terraform stack creates:
 
 - one CPU Droplet running the GPUStack server;
-- one NVIDIA GPU Droplet running a GPUStack worker;
-- one private VPC for server-worker traffic;
+- optionally, one NVIDIA GPU Droplet running a GPUStack worker;
+- one private VPC for the server and optional DigitalOcean worker;
 - DigitalOcean Cloud Firewalls that expose SSH and the GPUStack UI only to `admin_cidrs`.
 
-The server and worker run `gpustack/gpustack` with Docker through cloud-init. Terraform generates the GPUStack admin password and worker registration token unless you provide fixed values.
+The server runs `gpustack/gpustack` with Docker through cloud-init. Terraform generates the GPUStack admin password and worker registration token unless you provide fixed values. If `enable_digitalocean_worker` is `false`, Terraform outputs a RunPod worker command instead of creating a DigitalOcean GPU Droplet.
 
 ## Prerequisites
 
 - Terraform 1.6 or newer.
 - A DigitalOcean API token with permission to create VPCs, Droplets, GPU Droplets, and Firewalls.
 - At least one SSH key already registered in DigitalOcean.
-- GPU Droplet quota and availability for your selected `region` and `gpu_worker_size`.
+- GPU Droplet quota and availability for your selected `region` and `gpu_worker_size`, unless `enable_digitalocean_worker` is `false`.
 
 DigitalOcean documents the NVIDIA AI/ML-ready image slug for single NVIDIA GPU Droplets as `gpu-h100x1-base`; it includes NVIDIA drivers and the NVIDIA Container Toolkit. GPU size availability changes by region and account, so confirm the current size slug before applying:
 
@@ -34,8 +34,9 @@ Edit `terraform.tfvars`:
 ```hcl
 ssh_keys = ["12345678"]
 admin_cidrs = ["203.0.113.10/32"]
+external_worker_cidrs = ["198.51.100.25/32"]
 region = "tor1"
-gpu_worker_size = "gpu-4000adax1-20gb"
+enable_digitalocean_worker = false
 ```
 
 Set your token outside the repo:
@@ -60,11 +61,21 @@ terraform output gpustack_admin_username
 terraform output -raw gpustack_admin_password
 ```
 
-The worker should appear on GPUStack's Workers page after cloud-init finishes. To inspect startup logs:
+## RunPod Worker
+
+When using RunPod instead of a DigitalOcean GPU worker, create a GPU Pod with Docker/NVIDIA support, then run the sensitive command output inside the Pod:
+
+```bash
+terraform output -raw runpod_worker_command
+```
+
+The command uses `--proxy-mode tunnel`, so the RunPod worker only needs outbound access to the GPUStack server. The server firewall must still allow the worker to reach port 80 or 443 through `external_worker_cidrs`. After creating the RunPod Pod, run `curl -fsS https://icanhazip.com` inside it, add that IP as `x.x.x.x/32` to `external_worker_cidrs`, and apply the Terraform firewall update. If the RunPod egress IP is not stable, use `external_worker_cidrs = ["0.0.0.0/0"]` only for a short lab and rely on the generated worker token.
+
+The worker should appear on GPUStack's Workers page after the container starts. To inspect startup logs:
 
 ```bash
 ssh root@$(terraform output -raw server_public_ip) docker logs gpustack-server
-ssh root@$(terraform output -raw worker_public_ip) docker logs gpustack-worker
+docker logs gpustack-worker
 ```
 
 ## Cost Controls

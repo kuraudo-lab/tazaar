@@ -15,12 +15,12 @@ output "server_private_ip" {
 
 output "worker_public_ip" {
   description = "Public IPv4 address of the GPUStack worker."
-  value       = digitalocean_droplet.worker.ipv4_address
+  value       = try(digitalocean_droplet.worker[0].ipv4_address, null)
 }
 
 output "worker_private_ip" {
   description = "Private IPv4 address of the GPUStack worker."
-  value       = digitalocean_droplet.worker.ipv4_address_private
+  value       = try(digitalocean_droplet.worker[0].ipv4_address_private, null)
 }
 
 output "gpustack_admin_username" {
@@ -47,5 +47,28 @@ output "ssh_server_command" {
 
 output "ssh_worker_command" {
   description = "SSH command for the GPU worker."
-  value       = "ssh root@${digitalocean_droplet.worker.ipv4_address}"
+  value       = try("ssh root@${digitalocean_droplet.worker[0].ipv4_address}", null)
+}
+
+output "runpod_worker_command" {
+  description = "Command to run inside a RunPod GPU Pod to register it as a GPUStack worker using tunnel mode."
+  value       = <<-EOT
+    docker run -d \
+      --name gpustack-worker \
+      --restart unless-stopped \
+      --privileged \
+      --network host \
+      --volume /var/run/docker.sock:/var/run/docker.sock \
+      --volume gpustack-worker-data:/var/lib/gpustack \
+      --volume /workspace/.cache/gpustack:/var/cache/gpustack \
+      --gpus all \
+      ${var.gpustack_image} \
+      --server-url ${local.public_server_url} \
+      --token ${local.worker_token} \
+      --worker-name ${local.external_worker_name} \
+      --proxy-mode tunnel \
+      --cache-dir /var/cache/gpustack \
+      --system-reserved '{"ram": 2, "vram": 1}'
+  EOT
+  sensitive   = true
 }

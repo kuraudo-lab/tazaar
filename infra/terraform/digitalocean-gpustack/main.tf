@@ -10,8 +10,11 @@ locals {
   server_tags     = concat(local.base_tags, [local.server_role_tag])
   worker_tags     = concat(local.base_tags, [local.worker_role_tag])
 
-  admin_password = coalesce(var.server_bootstrap_password, random_password.admin_password.result)
-  worker_token   = coalesce(var.worker_token, random_password.worker_token.result)
+  admin_password       = coalesce(var.server_bootstrap_password, random_password.admin_password.result)
+  worker_token         = coalesce(var.worker_token, random_password.worker_token.result)
+  server_access_cidrs  = distinct(concat(var.admin_cidrs, var.external_worker_cidrs))
+  public_server_url    = "http://${digitalocean_droplet.server.ipv4_address}"
+  external_worker_name = "${var.project_name}-runpod-worker"
 }
 
 resource "random_password" "admin_password" {
@@ -52,6 +55,8 @@ resource "digitalocean_droplet" "server" {
 }
 
 resource "digitalocean_droplet" "worker" {
+  count = var.enable_digitalocean_worker ? 1 : 0
+
   name       = "${var.project_name}-worker-1"
   image      = var.gpu_worker_image
   region     = var.region
@@ -94,13 +99,13 @@ resource "digitalocean_firewall" "server" {
   inbound_rule {
     protocol         = "tcp"
     port_range       = "80"
-    source_addresses = var.admin_cidrs
+    source_addresses = local.server_access_cidrs
   }
 
   inbound_rule {
     protocol         = "tcp"
     port_range       = "443"
-    source_addresses = var.admin_cidrs
+    source_addresses = local.server_access_cidrs
   }
 
   inbound_rule {
@@ -144,8 +149,10 @@ resource "digitalocean_firewall" "server" {
 }
 
 resource "digitalocean_firewall" "worker" {
+  count = var.enable_digitalocean_worker ? 1 : 0
+
   name        = "${var.project_name}-worker-fw"
-  droplet_ids = [digitalocean_droplet.worker.id]
+  droplet_ids = [digitalocean_droplet.worker[0].id]
 
   inbound_rule {
     protocol         = "tcp"

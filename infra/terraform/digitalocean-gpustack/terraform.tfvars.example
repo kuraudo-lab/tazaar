@@ -12,9 +12,16 @@ admin_cidrs = [
   "REPLACE_WITH_YOUR_PUBLIC_IP/32",
 ]
 
+external_worker_cidrs = [
+  # Prefer the RunPod Pod egress IP as x.x.x.x/32.
+  # For a short lab only, use "0.0.0.0/0" to allow any worker source to reach
+  # the GPUStack server UI/API ports.
+]
+
 # GPU Droplet availability changes by account and region.
 # Defaults use the RTX 4000 Ada slug currently available in tor1. Check current
 # GPU slugs before applying:
 #   doctl compute size list --format Slug,Description,PriceHourly,Regions
-region          = "tor1"
-gpu_worker_size = "gpu-4000adax1-20gb"
+region                     = "tor1"
+enable_digitalocean_worker = false
+gpu_worker_size            = "gpu-4000adax1-20gb"
