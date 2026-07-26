@@ -31,8 +31,6 @@ write_files:
         --volume gpustack-data:${gpustack_data_dir} \
         --volume "${gpustack_cache_dir}:${gpustack_cache_dir}" \
         "${gpustack_image}" \
-        --host "0.0.0.0" \
-        --port "80" \
         --token "${worker_token}" \
         --bootstrap-password "${admin_password}" \
         --server-external-url "http://$${server_public_ip}" \
