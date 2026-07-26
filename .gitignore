@@ -1,6 +1,7 @@
 .venv/
 .uv-cache/
 .run/
+.env
 __pycache__/
 *.pyc
 .terraform/

@@ -13,8 +13,8 @@ admin_cidrs = [
 ]
 
 # GPU Droplet availability changes by account and region.
-# Defaults use a documented single-H100 slug in tor1. For lower cost, check
-# current RTX 4000 Ada / L40S slugs from:
+# Defaults use the RTX 4000 Ada slug currently available in tor1. Check current
+# GPU slugs before applying:
 #   doctl compute size list --format Slug,Description,PriceHourly,Regions
 region          = "tor1"
-gpu_worker_size = "gpu-h100x1-80gb"
+gpu_worker_size = "gpu-4000adax1-20gb"

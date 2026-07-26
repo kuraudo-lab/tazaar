@@ -35,7 +35,7 @@ Edit `terraform.tfvars`:
 ssh_keys = ["12345678"]
 admin_cidrs = ["203.0.113.10/32"]
 region = "tor1"
-gpu_worker_size = "gpu-h100x1-80gb"
+gpu_worker_size = "gpu-4000adax1-20gb"
 ```
 
 Set your token outside the repo:

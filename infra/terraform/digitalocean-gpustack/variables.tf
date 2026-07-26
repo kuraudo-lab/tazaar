@@ -63,7 +63,7 @@ variable "server_image" {
 variable "gpu_worker_size" {
   description = "GPU Droplet size slug for the worker. Confirm current availability with `doctl compute size list` before apply."
   type        = string
-  default     = "gpu-h100x1-80gb"
+  default     = "gpu-4000adax1-20gb"
 }
 
 variable "gpu_worker_image" {
