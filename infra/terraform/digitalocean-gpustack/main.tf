@@ -52,6 +52,10 @@ resource "digitalocean_droplet" "server" {
     gpustack_data_dir  = "/var/lib/gpustack"
     gpustack_cache_dir = "/var/cache/gpustack"
   })
+
+  lifecycle {
+    ignore_changes = [user_data]
+  }
 }
 
 resource "digitalocean_droplet" "worker" {
