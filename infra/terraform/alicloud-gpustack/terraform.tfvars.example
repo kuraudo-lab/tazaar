@@ -1,0 +1,28 @@
+project_name = "tazaar-gpustack"
+region       = "cn-hangzhou"
+
+# Existing Alibaba Cloud ECS key pair name.
+key_name = "replace-with-your-ecs-keypair"
+
+# Replace with your current public IP, for example "203.0.113.10/32".
+admin_cidrs = ["203.0.113.10/32"]
+
+# Low-cost GPU options vary by region and inventory. vGPU and spot are typically cheapest.
+gpu_worker_instance_type = "ecs.sgn8ia-m2.xlarge"
+server_instance_type     = "ecs.u1-c1m2.large"
+
+# Optional: override when you have a known-good GPU-ready image.
+# gpu_worker_image_id = "m-xxxxxxxxxxxxxxxxxxxx"
+
+# Default Ubuntu image path installs NVIDIA drivers at first boot.
+nvidia_driver_package = "auto"
+
+# Keep the control-plane server non-spot; use spot only for the GPU worker.
+server_spot_strategy = "NoSpot"
+
+# Cheapest worker mode when interruption is acceptable.
+spot_strategy = "SpotAsPriceGo"
+
+internet_max_bandwidth_out  = 10
+server_system_disk_category = "cloud_essd"
+worker_system_disk_category = "cloud_essd"

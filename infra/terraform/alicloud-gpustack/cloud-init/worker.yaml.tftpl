@@ -1,0 +1,122 @@
+#cloud-config
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - gnupg
+  - pciutils
+
+write_files:
+  - path: /opt/gpustack/run-worker.sh
+    owner: root:root
+    permissions: "0750"
+    content: |
+      #!/usr/bin/env bash
+      set -euo pipefail
+
+      export DEBIAN_FRONTEND=noninteractive
+      mkdir -p "${gpustack_data_dir}" "${gpustack_cache_dir}"
+
+      install_nvidia_driver() {
+        apt-get update
+        apt-get install -y "linux-headers-$(uname -r)" ubuntu-drivers-common pciutils
+
+        if [ "${nvidia_driver_package}" = "auto" ]; then
+          ubuntu-drivers autoinstall
+        else
+          apt-get install -y "${nvidia_driver_package}"
+        fi
+
+        touch "${gpustack_data_dir}/nvidia-driver-installed"
+        systemctl reboot
+        exit 0
+      }
+
+      if ! command -v docker >/dev/null 2>&1; then
+        apt-get update
+        apt-get install -y docker.io
+      fi
+
+      systemctl enable --now docker
+
+      if ! command -v nvidia-smi >/dev/null 2>&1 || ! nvidia-smi >/dev/null 2>&1; then
+        if [ ! -f "${gpustack_data_dir}/nvidia-driver-installed" ]; then
+          install_nvidia_driver
+        fi
+        echo "nvidia-smi is still unavailable after NVIDIA driver installation." >&2
+        exit 1
+      fi
+
+      if ! docker info --format '{{json .Runtimes}}' | grep -q '"nvidia"'; then
+        curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
+          | gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+        curl -fsSL "https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list" \
+          | sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' \
+          > /etc/apt/sources.list.d/nvidia-container-toolkit.list
+        apt-get update
+        apt-get install -y nvidia-container-toolkit
+        nvidia-ctk runtime configure --runtime=docker
+        systemctl restart docker
+      fi
+
+      for i in $(seq 1 120); do
+        if curl -fsS "${server_private_url}/" >/dev/null 2>&1; then
+          break
+        fi
+        sleep 5
+      done
+
+      curl -fsS "${server_private_url}/" >/dev/null
+      worker_private_ip="$(curl -fsS http://100.100.100.200/latest/meta-data/private-ipv4)"
+
+      docker pull "${gpustack_image}"
+      docker rm -f gpustack-worker >/dev/null 2>&1 || true
+      docker volume create gpustack-worker-data >/dev/null
+
+      gpu_args=(--gpus all)
+      if docker info --format '{{json .Runtimes}}' | grep -q '"nvidia"'; then
+        gpu_args=(--runtime nvidia)
+      fi
+
+      docker run -d \
+        --name gpustack-worker \
+        --restart unless-stopped \
+        --privileged \
+        --network host \
+        --volume /var/run/docker.sock:/var/run/docker.sock \
+        --volume gpustack-worker-data:${gpustack_data_dir} \
+        --volume "${gpustack_cache_dir}:${gpustack_cache_dir}" \
+        "$${gpu_args[@]}" \
+        "${gpustack_image}" \
+        --server-url "${server_private_url}" \
+        --token "${worker_token}" \
+        --worker-name "${worker_name}" \
+        --worker-ip "$${worker_private_ip}" \
+        --advertise-address "$${worker_private_ip}" \
+        --worker-port "${worker_port}" \
+        --worker-metrics-port "${worker_metrics_port}" \
+        --service-port-range "${service_port_range}" \
+        --ray-port-range "${ray_port_range}" \
+        --system-reserved '{"ram": ${system_reserved_ram}, "vram": ${system_reserved_vram}}' \
+        --cache-dir "${gpustack_cache_dir}"
+
+  - path: /etc/systemd/system/gpustack-worker-bootstrap.service
+    owner: root:root
+    permissions: "0644"
+    content: |
+      [Unit]
+      Description=Bootstrap and run GPUStack worker
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/opt/gpustack/run-worker.sh
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, gpustack-worker-bootstrap.service]
